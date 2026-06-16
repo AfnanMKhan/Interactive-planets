@@ -3,25 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cosmos - Explore The Planets</title>
+    <title>Cosmos - Dynamic Orbital System</title>
     <style>
-        /* --- Reset & Base Styles --- */
+        /* --- Reset & Deep Space Base --- */
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         }
 
         body {
-            background: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%);
+            background: radial-gradient(circle at center, #0c101b 0%, #020408 100%);
             color: #ffffff;
             min-height: 100vh;
             overflow-x: hidden;
-            padding-bottom: 50px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
 
-        /* --- Stars Background Effect --- */
+        /* --- Ambient Stars --- */
         body::before {
             content: "";
             position: fixed;
@@ -29,187 +32,219 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: transparent url('https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?q=80&w=3000') repeat;
+            background: url('https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?q=80&w=3000') repeat;
             opacity: 0.15;
-            z-index: -1;
+            z-index: 0;
             pointer-events: none;
         }
 
         /* --- Header --- */
         header {
             text-align: center;
-            padding: 60px 20px 40px;
+            padding: 40px 20px;
+            z-index: 10;
+            position: relative;
         }
 
         header h1 {
-            font-size: 3rem;
+            font-size: 2.5rem;
             font-weight: 800;
-            letter-spacing: 3px;
-            background: linear-gradient(45deg, #aeecef, #2575fc);
+            letter-spacing: 4px;
+            background: linear-gradient(45deg, #ffd700, #4dabf7);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            margin-bottom: 10px;
             text-transform: uppercase;
         }
 
         header p {
-            color: #8a99ad;
-            font-size: 1.1rem;
+            color: #6b7c96;
+            margin-top: 5px;
+            font-size: 0.95rem;
         }
 
-        /* --- Grid Layout --- */
-        .container {
+        /* --- Solar System Canvas Container --- */
+        .solar-system-container {
+            position: relative;
+            width: 100%;
             max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 20px;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 30px;
-        }
-
-        /* --- Planet Card (Interactive) --- */
-        .planet-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            padding: 30px;
-            text-align: center;
-            backdrop-filter: blur(10px);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
-            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .planet-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%);
-            pointer-events: none;
-        }
-
-        .planet-card:hover {
-            transform: translateY(-10px);
-            border-color: var(--planet-color);
-            box-shadow: 0 20px 40px var(--shadow-color);
-        }
-
-        /* --- Planet Images (CSS Glows) --- */
-        .planet-img-wrapper {
-            width: 140px;
-            height: 140px;
-            margin: 0 auto 20px;
-            position: relative;
+            height: 750px;
+            margin-bottom: 50px;
             display: flex;
-            align-items: center;
             justify-content: center;
+            align-items: center;
+            z-index: 1;
         }
 
-        .planet-img {
-            width: 100%;
-            height: 100%;
+        /* --- The Sun (Center Point) --- */
+        .sun {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            background: radial-gradient(circle, #fffde0 0%, #ffaa00 60%, #e65c00 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 60px rgba(255, 170, 0, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.6);
+            z-index: 5;
+            cursor: pointer;
+            transition: transform 0.4s ease;
+        }
+        
+        .sun:hover {
+            transform: scale(1.1);
+        }
+
+        /* --- Planet Orbit Rings --- */
+        .orbit {
+            position: absolute;
+            border: 1px dashed rgba(255, 255, 255, 0.08);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: border-color 0.3s ease;
+            pointer-events: none; /* Allows mouse tracking to pass through rings */
+        }
+
+        /* Unique Orbit Sizes (Distance from Center Sun) */
+        .orbit-mercury { width: 180px; height: 180px; }
+        .orbit-venus   { width: 270px; height: 270px; }
+        .orbit-earth   { width: 370px; height: 370px; }
+        .orbit-mars    { width: 470px; height: 470px; }
+        .orbit-jupiter { width: 610px; height: 610px; }
+        .orbit-saturn  { width: 770px; height: 770px; }
+        .orbit-uranus  { width: 930px; height: 930px; }
+        .orbit-neptune { width: 1090px; height: 1090px; }
+
+        /* Highlight ring when planet inside is targeted */
+        .orbit:has(.planet-wrapper:hover) {
+            border-color: rgba(255, 255, 255, 0.25);
+            border-style: solid;
+        }
+
+        /* --- Planet Position Tracker & Object --- */
+        .planet-wrapper {
+            position: absolute;
+            pointer-events: auto; /* Re-enable pointer events for the actual interactive nodes */
+            cursor: pointer;
+            z-index: 6;
+        }
+
+        /* Positioning bodies along their orbital spheres */
+        .orbit-mercury .planet-wrapper { top: 12%; left: 12%; }
+        .orbit-venus .planet-wrapper   { top: 15%; right: 15%; }
+        .orbit-earth .planet-wrapper   { bottom: 20%; left: 15%; }
+        .orbit-mars .planet-wrapper    { bottom: 12%; right: 25%; }
+        .orbit-jupiter .planet-wrapper { top: 40%; left: -2%; }
+        .orbit-saturn .planet-wrapper  { bottom: 35%; right: -3%; }
+        .orbit-uranus .planet-wrapper  { top: 5%; right: 35%; }
+        .orbit-neptune .planet-wrapper { bottom: 5%; left: 35%; }
+
+        /* The Sphere Structure */
+        .planet {
+            width: var(--size);
+            height: var(--size);
             border-radius: 50%;
             background-size: cover;
             background-position: center;
-            box-shadow: inset -15px -15px 30px rgba(0,0,0,0.8), 
-                        0 0 30px var(--shadow-color);
-            transition: transform 0.6s ease;
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.85), 0 0 20px var(--glow);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
         }
 
-        .planet-card:hover .planet-img {
-            transform: rotate(20deg) scale(1.05);
+        /* --- Interactive Hover Reactions --- */
+        .planet-wrapper:hover .planet {
+            transform: scale(1.6);
+            box-shadow: inset -2px -2px 10px rgba(0,0,0,0.6), 0 0 35px var(--glow);
+            z-index: 100;
         }
 
-        /* --- Card Content --- */
-        .planet-name {
-            font-size: 1.6rem;
-            margin-bottom: 10px;
+        /* --- Floating Glassmorphic Details Card --- */
+        .planet-card {
+            position: absolute;
+            bottom: calc(100% + 15px);
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            width: 260px;
+            background: rgba(10, 15, 28, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 14px;
+            padding: 16px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        /* Show details on hover */
+        .planet-wrapper:hover .planet-card {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Card Elements Layout */
+        .card-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+            color: #fff;
+        }
+
+        .card-type {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--glow);
             font-weight: 600;
             letter-spacing: 1px;
+            margin-bottom: 8px;
         }
 
-        .planet-type {
+        .card-desc {
             font-size: 0.85rem;
-            text-transform: uppercase;
-            color: var(--planet-color);
-            letter-spacing: 2px;
-            margin-bottom: 15px;
-        }
-
-        .planet-overview {
             color: #b0b9c6;
-            font-size: 0.95rem;
-            line-height: 1.6;
-            margin-bottom: 20px;
+            line-height: 1.4;
+            margin-bottom: 12px;
         }
 
-        /* --- Toggle Info Section --- */
-        .toggle-btn {
-            background: rgba(255, 255, 255, 0.07);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #fff;
-            padding: 10px 20px;
-            border-radius: 30px;
-            font-size: 0.85rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            outline: none;
+        .card-stats {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding-top: 8px;
         }
 
-        .planet-card:hover .toggle-btn {
-            background: var(--planet-color);
-            color: #000;
-            font-weight: 600;
-            border-color: transparent;
-        }
-
-        .extra-info {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.5s cubic-bezier(0, 1, 0, 1);
-            text-align: left;
-            margin-top: 0;
-            border-top: 1px solid rgba(255, 255, 255, 0);
-            padding-top: 0;
-        }
-
-        /* Active Toggle State controlled via JS */
-        .planet-card.active .extra-info {
-            max-height: 300px;
-            transition: max-height 0.5s cubic-bezier(0.99, 0.01, 0.45, 1);
-            margin-top: 20px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            padding-top: 20px;
-        }
-
-        .info-row {
+        .stat-row {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 10px;
-            font-size: 0.9rem;
+            font-size: 0.8rem;
+            margin-bottom: 4px;
         }
 
-        .info-label {
-            color: #8a99ad;
-        }
+        .stat-label { color: #6b7c96; }
+        .stat-val { font-weight: 600; color: #fff; }
 
-        .info-value {
-            font-weight: 600;
-            color: #fff;
-        }
-
-        /* --- Responsive Adjustments --- */
-        @media (max-width: 600px) {
-            header h1 {
-                font-size: 2.2rem;
+        /* --- Responsive Plan for Mobile Views --- */
+        @media (max-width: 1100px) {
+            /* Shrink down the solar field layout smoothly to match viewport */
+            .solar-system-container {
+                transform: scale(0.75);
+                height: 600px;
             }
-            .container {
-                grid-template-columns: 1fr;
+        }
+
+        @media (max-width: 768px) {
+            .solar-system-container {
+                transform: scale(0.5);
+                height: 450px;
+                margin-top: -50px;
+            }
+            header h1 { font-size: 1.8rem; }
+        }
+
+        @media (max-width: 480px) {
+            .solar-system-container {
+                transform: scale(0.35);
+                height: 350px;
+                margin-top: -100px;
             }
         }
     </style>
@@ -217,103 +252,30 @@
 <body>
 
     <header>
-        <h1>Explore The Solar System</h1>
-        <p>Click on a planet to unlock its cosmic data</p>
+        <h1>Cosmic Orbits</h1>
+        <p>Hover over any celestial sphere to inspect its planetary database</p>
     </header>
 
-    <main class="container">
+    <main class="solar-system-container">
         
-        <div class="planet-card" style="--planet-color: #ff6b6b; --shadow-color: rgba(255, 107, 107, 0.3);" onclick="toggleCard(this)">
-            <div class="planet-img-wrapper">
-                <div class="planet-img" style="background-image: url('https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?q=80&w=500');"></div>
-            </div>
-            <h2 class="planet-name">Mars</h2>
-            <div class="planet-type">Terrestrial Planet</div>
-            <p class="planet-overview">Known as the Red Planet due to iron oxide on its surface, Mars is a cold desert world with a very thin atmosphere.</p>
-            <button class="toggle-btn">Toggle Details</button>
-            
-            <div class="extra-info">
-                <div class="info-row"><span class="info-label">Moons:</span><span class="info-value">2 (Phobos & Deimos)</span></div>
-                <div class="info-row"><span class="info-label">Day Length:</span><span class="info-value">24h 37m</span></div>
-                <div class="info-row"><span class="info-label">Avg Temp:</span><span class="info-value">-62°C</span></div>
+        <div class="sun"></div>
+
+        <div class="orbit orbit-mercury">
+            <div class="planet-wrapper">
+                <div class="planet" style="--size: 20px; --glow: #9e9e9e; background-image: url('https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?q=80&w=200');"></div>
+                <div class="planet-card" style="--glow: #9e9e9e;">
+                    <div class="card-name">Mercury</div>
+                    <div class="card-type">Terrestrial Planet</div>
+                    <div class="card-desc">The smallest planet and closest to the Sun. Swift and cratered.</div>
+                    <div class="card-stats">
+                        <div class="stat-row"><span class="stat-label">Moons:</span><span class="stat-val">0</span></div>
+                        <div class="stat-row"><span class="stat-label">Orbit Period:</span><span class="stat-val">88 Days</span></div>
+                        <div class="stat-row"><span class="stat-label">Avg Temp:</span><span class="stat-val">167°C</span></div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div class="planet-card" style="--planet-color: #f4d06f; --shadow-color: rgba(244, 208, 111, 0.3);" onclick="toggleCard(this)">
-            <div class="planet-img-wrapper">
-                <div class="planet-img" style="background-image: url('https://images.unsplash.com/photo-1614314107768-6018061b5b72?q=80&w=500');"></div>
-            </div>
-            <h2 class="planet-name">Jupiter</h2>
-            <div class="planet-type">Gas Giant</div>
-            <p class="planet-overview">The largest planet in our solar system, Jupiter is a massive gas giant covered in swirling cloud stripes and fierce storms.</p>
-            <button class="toggle-btn">Toggle Details</button>
-            
-            <div class="extra-info">
-                <div class="info-row"><span class="info-label">Moons:</span><span class="info-value">95 (Confirmed)</span></div>
-                <div class="info-row"><span class="info-label">Day Length:</span><span class="info-value">9h 56m</span></div>
-                <div class="info-row"><span class="info-label">Avg Temp:</span><span class="info-value">-108°C</span></div>
-            </div>
-        </div>
-
-        <div class="planet-card" style="--planet-color: #e2c391; --shadow-color: rgba(226, 195, 145, 0.3);" onclick="toggleCard(this)">
-            <div class="planet-img-wrapper">
-                <div class="planet-img" style="background-image: url('https://images.unsplash.com/photo-1614732414444-096e5f1122d5?q=80&w=500');"></div>
-            </div>
-            <h2 class="planet-name">Saturn</h2>
-            <div class="planet-type">Gas Giant</div>
-            <p class="planet-overview">Adorned with a dazzling, complex system of icy rings, Saturn is unique and the second-largest planet in our system.</p>
-            <button class="toggle-btn">Toggle Details</button>
-            
-            <div class="extra-info">
-                <div class="info-row"><span class="info-label">Moons:</span><span class="info-value">146 (Confirmed)</span></div>
-                <div class="info-row"><span class="info-label">Day Length:</span><span class="info-value">10h 42m</span></div>
-                <div class="info-row"><span class="info-label">Avg Temp:</span><span class="info-value">-139°C</span></div>
-            </div>
-        </div>
-
-        <div class="planet-card" style="--planet-color: #4dabf7; --shadow-color: rgba(77, 171, 247, 0.3);" onclick="toggleCard(this)">
-            <div class="planet-img-wrapper">
-                <div class="planet-img" style="background-image: url('https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&w=500');"></div>
-            </div>
-            <h2 class="planet-name">Neptune</h2>
-            <div class="planet-type">Ice Giant</div>
-            <p class="planet-overview">The most distant planet from our Sun, Neptune is a dark, cold world whipped by supersonic solar system winds.</p>
-            <button class="toggle-btn">Toggle Details</button>
-            
-            <div class="extra-info">
-                <div class="info-row"><span class="info-label">Moons:</span><span class="info-value">16 (Confirmed)</span></div>
-                <div class="info-row"><span class="info-label">Day Length:</span><span class="info-value">16h 6m</span></div>
-                <div class="info-row"><span class="info-label">Avg Temp:</span><span class="info-value">-201°C</span></div>
-            </div>
-        </div>
-
-    </main>
-
-    <script>
-        function toggleCard(card) {
-            // Check if clicked card is already active
-            const isActive = card.classList.contains('active');
-            
-            // Optional: Close all other active cards for an accordion effect
-            document.querySelectorAll('.planet-card').forEach(c => {
-                c.classList.remove('active');
-                c.querySelector('.toggle-btn').innerText = "Toggle Details";
-            });
-
-            // If it wasn't active, open it
-            if (!isActive) {
-                card.classList.add('active');
-                card.querySelector('.toggle-btn').innerText = "Hide Details";
-            }
-        }
-
-        // Prevent button click from bubbling up and double-triggering the function
-        document.querySelectorAll('.toggle-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleCard(e.target.closest('.planet-card'));
-            });
-        });
-    </script>
-</body>
-</html>
+        <div class="orbit orbit-venus">
+            <div class="planet-wrapper">
+                <div class="planet" style="--size: 28px; --glow: #e3974f; background-image: url('
