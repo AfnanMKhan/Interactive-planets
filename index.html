@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cosmos - Compact Responsive Orbits</title>
+    <title>SpaceEdu Portal - Interactive Simulation</title>
     <style>
         /* --- Reset & Deep Space Base --- */
         * {
@@ -17,10 +17,9 @@
             background: radial-gradient(circle at center, #0c101b 0%, #020408 100%);
             color: #ffffff;
             min-height: 100vh;
-            overflow-x: hidden;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
-            align-items: center;
         }
 
         body::before {
@@ -33,17 +32,24 @@
             pointer-events: none;
         }
 
+        /* --- Header Top Banner --- */
         header {
-            text-align: center;
-            padding: 30px 20px 10px;
+            width: 100%;
+            padding: 20px 40px;
+            background: rgba(10, 16, 30, 0.4);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
             z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         header h1 {
-            font-size: 2.2rem;
+            font-size: 1.6rem;
             font-weight: 800;
             letter-spacing: 3px;
-            background: linear-gradient(45deg, #ffd700, #4dabf7);
+            background: linear-gradient(45deg, #4dabf7, #00f5d4);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             text-transform: uppercase;
@@ -51,59 +57,89 @@
 
         header p {
             color: #6b7c96;
-            font-size: 0.9rem;
-            margin-top: 5px;
+            font-size: 0.85rem;
         }
 
-        /* --- THE FIXED CANVAS CONTAINER --- */
-        .solar-viewbox {
+        /* --- DUAL PANE WORKSPACE --- */
+        .workspace {
+            display: flex;
+            flex: 1;
             width: 100%;
-            max-width: 600px; /* Squeezes container bounds so everything stays in view */
-            height: 600px;
+            height: calc(100vh - 77px);
+            z-index: 1;
+        }
+
+        /* LEFT PANE: The Orbital Simulator Field */
+        .simulator-pane {
+            flex: 1.2;
             display: flex;
             justify-content: center;
             align-items: center;
             position: relative;
-            z-index: 1;
-            margin: 10px auto;
+            padding: 20px;
+        }
+
+        /* RIGHT PANE: Educational Dynamic Terminal */
+        .education-pane {
+            flex: 0.8;
+            background: rgba(6, 10, 20, 0.75);
+            border-left: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+        }
+
+        /* --- SIMULATOR CANVAS OBJECTS --- */
+        .solar-viewbox {
+            width: 560px;
+            height: 560px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
 
         .sun {
             position: absolute;
-            width: 50px;
-            height: 50px;
+            width: 55px; height: 55px;
             background: radial-gradient(circle, #fffde0 0%, #ffaa00 60%, #e65c00 100%);
             border-radius: 50%;
             box-shadow: 0 0 40px rgba(255, 170, 0, 0.6);
             z-index: 5;
+            cursor: pointer;
             transition: transform 0.3s ease;
         }
-        .sun:hover { transform: scale(1.15); }
+        .sun:hover { transform: scale(1.1); }
 
-        /* --- Squeezed Orbit Steps --- */
         .orbit {
             position: absolute;
-            border: 1px dashed rgba(255, 255, 255, 0.08);
+            border: 1px dashed rgba(255, 255, 255, 0.07);
             border-radius: 50%;
             display: flex;
             justify-content: center;
             align-items: center;
             pointer-events: none;
+            transition: all 0.3s ease;
         }
 
-        /* Tightened spacing so all 8 fit on desktop and mobile screens alike */
         .orbit-mercury { width: 100px; height: 100px; }
         .orbit-venus   { width: 150px; height: 150px; }
         .orbit-earth   { width: 210px; height: 210px; }
         .orbit-mars    { width: 270px; height: 270px; }
         .orbit-jupiter { width: 340px; height: 340px; }
-        .orbit-saturn  { width: 420px; height: 420px; }
-        .orbit-uranus  { width: 490px; height: 490px; }
-        .orbit-neptune { width: 560px; height: 560px; }
+        .orbit-saturn  { width: 410px; height: 410px; }
+        .orbit-uranus  { width: 480px; height: 480px; }
+        .orbit-neptune { width: 550px; height: 550px; }
 
-        .orbit:has(.planet-wrapper:hover) {
-            border-color: rgba(255, 255, 255, 0.25);
+        /* Highlight targeted systems active or hovered */
+        .orbit.active-orbit, .orbit:has(.planet-wrapper:hover) {
+            border-color: var(--active-glow, rgba(255, 255, 255, 0.3));
             border-style: solid;
+            background: rgba(255, 255, 255, 0.01);
         }
 
         .planet-wrapper {
@@ -113,7 +149,6 @@
             z-index: 6;
         }
 
-        /* Staggered arrangement positions */
         .orbit-mercury .planet-wrapper { top: 10%; left: 15%; }
         .orbit-venus .planet-wrapper   { top: 12%; right: 18%; }
         .orbit-earth .planet-wrapper   { bottom: 18%; left: 12%; }
@@ -130,284 +165,92 @@
             background-size: cover;
             background-position: center;
             box-shadow: inset -3px -3px 8px rgba(0,0,0,0.85), 0 0 15px var(--glow);
-            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
 
-        .planet-wrapper:hover .planet {
-            transform: scale(1.7);
+        .planet-wrapper:hover .planet, .planet-wrapper.selected-planet .planet {
+            transform: scale(1.5);
             box-shadow: inset -1px -1px 5px rgba(0,0,0,0.6), 0 0 25px var(--glow);
-            z-index: 100;
         }
 
-        /* --- Hover Popover Card --- */
-        .planet-card {
-            position: absolute;
-            bottom: calc(100% + 12px);
-            left: 50%;
-            transform: translateX(-50%) translateY(10px);
-            width: 240px;
-            background: rgba(10, 15, 28, 0.95);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 12px;
-            padding: 14px;
-            backdrop-filter: blur(15px);
-            box-shadow: 0 10px 25px rgba(0,0,0,0.75);
-            opacity: 0;
-            visibility: hidden;
-            transition: all 0.3s ease;
-            pointer-events: none;
-            z-index: 1000;
-        }
-
-        .planet-wrapper:hover .planet-card {
-            opacity: 1;
-            visibility: visible;
-            transform: translateX(-50%) translateY(0);
-        }
-
-        .card-name { font-size: 1.1rem; font-weight: 700; color: #fff; }
-        .card-type { font-size: 0.7rem; text-transform: uppercase; color: var(--glow); font-weight: 600; margin-bottom: 6px; }
-        .card-desc { font-size: 0.8rem; color: #b0b9c6; line-height: 1.4; margin-bottom: 10px; }
-        .card-stats { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 6px; }
-        .stat-row { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 3px; }
-        .stat-label { color: #6b7c96; }
-        .stat-val { font-weight: 600; color: #fff; }
-
-        /* --- Earth Attributes System --- */
-        .earth-attributes-section {
-            width: 100%;
-            max-width: 1100px;
-            margin: 20px auto 50px;
-            padding: 30px 20px;
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            border-radius: 20px;
-            backdrop-filter: blur(10px);
-        }
-
-        .section-title {
+        /* --- EDUCATION HUB CONTENT LAYOUT --- */
+        .edu-placeholder {
             text-align: center;
-            font-size: 1.5rem;
-            letter-spacing: 2px;
-            margin-bottom: 25px;
-            background: linear-gradient(to right, #00b4d8, #00f5d4);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: #4a5768;
+            margin: auto 0;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+        }
+
+        .edu-content {
+            display: none; /* Injected dynamically by JS */
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .edu-header-group {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .edu-name {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .edu-type {
+            font-size: 0.8rem;
             text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--theme-color);
+            margin-top: 4px;
         }
 
-        .attributes-grid {
+        .edu-description {
+            font-size: 0.95rem;
+            color: #b0b9c6;
+            line-height: 1.6;
+        }
+
+        /* Data Matrix Rows */
+        .edu-stats-box {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            grid-template-columns: 1fr 1fr;
             gap: 15px;
+            margin-top: 10px;
         }
 
-        .attr-node {
-            background: rgba(10, 16, 30, 0.6);
+        .data-card {
+            background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 14px;
-            padding: 20px 12px;
-            text-align: center;
-            transition: all 0.3s ease;
+            border-radius: 12px;
+            padding: 15px;
         }
 
-        .logo-wrapper {
-            width: 55px; height: 55px;
-            margin: 0 auto 12px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.02);
-            display: flex; align-items: center; justify-content: center;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            color: var(--attr-color);
-            transition: all 0.3s ease;
+        .data-label {
+            font-size: 0.75rem;
+            color: #6b7c96;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
         }
 
-        .logo-wrapper svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
-
-        .attr-node:hover {
-            transform: translateY(-5px);
-            border-color: var(--attr-color);
-        }
-        .attr-node:hover .logo-wrapper {
-            background: var(--attr-color);
-            color: #020408;
-            box-shadow: 0 0 15px var(--attr-color);
+        .data-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffffff;
         }
 
-        .attr-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
-        .attr-desc { font-size: 0.75rem; color: #8a99ad; line-height: 1.3; }
-
-        /* --- Global Mobile Scale Down Scaling --- */
-        @media (max-width: 600px) {
-            .solar-viewbox { transform: scale(0.65); height: 400px; margin: -40px 0; }
-            .attributes-grid { grid-template-columns: 1fr; }
-        }
-        @media (max-width: 400px) {
-            .solar-viewbox { transform: scale(0.5); height: 310px; margin: -70px 0; }
-        }
-    </style>
-</head>
-<body>
-
-    <header>
-        <h1>Cosmic Orbits</h1>
-        <p>Hover over any celestial sphere to inspect its planetary database</p>
-    </header>
-
-    <main class="solar-viewbox">
-        <div class="sun"></div>
-
-        <div class="orbit orbit-mercury">
-            <div class="planet-wrapper">
-                <div class="planet" style="--size: 14px; --glow: #9e9e9e; background-image: url('https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?q=80&w=200');"></div>
-                <div class="planet-card" style="--glow: #9e9e9e;">
-                    <div class="card-name">Mercury</div>
-                    <div class="card-type">Terrestrial Planet</div>
-                    <div class="card-desc">The smallest planet and closest to the Sun. Swift and cratered.</div>
-                    <div class="card-stats">
-                        <div class="stat-row"><span class="stat-label">Moons:</span><span class="stat-val">0</span></div>
-                        <div class="stat-row"><span class="stat-label">Orbit:</span><span class="stat-val">88 Days</span></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="orbit orbit-venus">
-            <div class="planet-wrapper">
-                <div class="planet" style="--size: 18px; --glow: #e3974f; background-image: url('https://images.unsplash.com/photo-1543722530-d2c3201371e7?q=80&w=200');"></div>
-                <div class="planet-card" style="--glow: #e3974f;">
-                    <div class="card-name">Venus</div>
-                    <div class="card-type">Terrestrial Planet</div>
-                    <div class="card-desc">Suffocating greenhouse heat layers make it the hottest planet overall.</div>
-                    <div class="card-stats">
-                        <div class="stat-row"><span class="stat-label">Moons:</span><span class="stat-val">0</span></div>
-                        <div class="stat-row"><span class="stat-label">Orbit:</span><span class="stat-val">225 Days</span></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="orbit orbit-earth">
-            <div class="planet-wrapper">
-                <div class="planet" style="--size: 20px; --glow: #00b4d8; background-image: url('https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?q=80&w=200');"></div>
-                <div class="planet-card" style="--glow: #00b4d8;">
-                    <div class="card-name">Earth</div>
-                    <div class="card-type">Terrestrial Planet</div>
-                    <div class="card-desc">Our home harbor. Filled with liquid oxygen systems and rich dynamic biological life.</div>
-                    <div class="card-stats">
-                        <div class="stat-row"><span class="stat-label">Moons:</span><span class="stat-val">1</span></div>
-                        <div class="stat-row"><span class="stat-label">Orbit:</span><span class="stat-val">365 Days</span></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="orbit orbit-mars">
-            <div class="planet-wrapper">
-                <div class="planet" style="--size: 16px; --glow: #ff6b6b; background-image: url('https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?q=80&w=200');"></div>
-                <div class="planet-card" style="--glow: #ff6b6b;">
-                    <div class="card-name">Mars</div>
-                    <div class="card-type">Terrestrial Planet</div>
-                    <div class="card-desc">The red rusty iron-rich desert world possessing thin atmospheric caps.</div>
-                    <div class="card-stats">
-                        <div class="stat-row"><span class="stat-label">Moons:</span><span class="stat-val">2</span></div>
-                        <div class="stat-row"><span class="stat-label">Orbit:</span><span class="stat-val">687 Days</span></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="orbit orbit-jupiter">
-            <div class="planet-wrapper">
-                <div class="planet" style="--size: 32px; --glow: #f4d06f; background-image: url('https://images.unsplash.com/photo-1614314107768-6018061b5b72?q=80&w=200');"></div>
-                <div class="planet-card" style="--glow: #f4d06f;">
-                    <div class="card-name">Jupiter</div>
-                    <div class="card-type">Gas Giant</div>
-                    <div class="card-desc">The king monarch of mass. Features raging atmospheric storms and hurricanes.</div>
-                    <div class="card-stats">
-                        <div class="stat-row"><span class="stat-label">Moons:</span><span class="stat-val">95</span></div>
-                        <div class="stat-row"><span class="stat-label">Orbit:</span><span class="stat-val">12 Years</span></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="orbit orbit-saturn">
-            <div class="planet-wrapper">
-                <div class="planet" style="--size: 28px; --glow: #e2c391; background-image: url('https://images.unsplash.com/photo-1614732414444-096e5f1122d5?q=80&w=200');"></div>
-                <div class="planet-card" style="--glow: #e2c391;">
-                    <div class="card-name">Saturn</div>
-                    <div class="card-type">Gas Giant</div>
-                    <div class="card-desc">Famous crown jewel with stunning horizontal ring arrays of cosmic ice dust shards.</div>
-                    <div class="card-stats">
-                        <div class="stat-row"><span class="stat-label">Moons:</span><span class="stat-val">146</span></div>
-                        <div class="stat-row"><span class="stat-label">Orbit:</span><span class="stat-val">29 Years</span></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="orbit orbit-uranus">
-            <div class="planet-wrapper">
-                <div class="planet" style="--size: 24px; --glow: #b3e5fc; background-image: url('https://images.unsplash.com/photo-1639921884918-69cb76135399?q=80&w=200');"></div>
-                <div class="planet-card" style="--glow: #b3e5fc;">
-                    <div class="card-name">Uranus</div>
-                    <div class="card-type">Ice Giant</div>
-                    <div class="card-desc">An icy blue gaseous world spinning fundamentally sideways on its axis poles.</div>
-                    <div class="card-stats">
-                        <div class="stat-row"><span class="stat-label">Moons:</span><span class="stat-val">28</span></div>
-                        <div class="stat-row"><span class="stat-label">Orbit:</span><span class="stat-val">84 Years</span></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="orbit orbit-neptune">
-            <div class="planet-wrapper">
-                <div class="planet" style="--size: 22px; --glow: #4dabf7; background-image: url('https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&w=200');"></div>
-                <div class="planet-card" style="--glow: #4dabf7;">
-                    <div class="card-name">Neptune</div>
-                    <div class="card-type">Ice Giant</div>
-                    <div class="card-desc">The deep frozen edge of the system exposed to supreme hyper-sonic storm vectors.</div>
-                    <div class="card-stats">
-                        <div class="stat-row"><span class="stat-label">Moons:</span><span class="stat-val">16</span></div>
-                        <div class="stat-row"><span class="stat-label">Orbit:</span><span class="stat-val">165 Years</span></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <section class="earth-attributes-section">
-        <h2 class="section-title">Earth Planetary Profile</h2>
-        <div class="attributes-grid">
-            <div class="attr-node" style="--attr-color: #00b4d8;">
-                <div class="logo-wrapper"><svg viewBox="0 0 24 24"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"/><path d="M2 12H22"/><path d="M12 2C14.5013 4.73831 15.9228 8.29203 16 12C15.9228 15.708 14.5013 19.2617 12 22C9.49872 19.2617 8.07717 15.708 8 12C8.07717 8.29203 9.49872 4.73831 12 2Z"/></svg></div>
-                <div class="attr-title">Hydrosphere</div>
-                <div class="attr-desc">Vast liquid water covering 71% of the surface crust.</div>
-            </div>
-            <div class="attr-node" style="--attr-color: #00f5d4;">
-                <div class="logo-wrapper"><svg viewBox="0 0 24 24"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></div>
-                <div class="attr-title">Atmosphere</div>
-                <div class="attr-desc">Nitrogen-Oxygen blanket filtering harmful solar rays.</div>
-            </div>
-            <div class="attr-node" style="--attr-color: #9d4edd;">
-                <div class="logo-wrapper"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-                <div class="attr-title">Magnetosphere</div>
-                <div class="attr-desc">A powerful magnetic field shielding cosmic winds.</div>
-            </div>
-            <div class="attr-node" style="--attr-color: #70e000;">
-                <div class="logo-wrapper"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
-                <div class="attr-title">Biosphere</div>
-                <div class="attr-desc">The unique planetary biological layer supporting organic life.</div>
-            </div>
-            <div class="attr-node" style="--attr-color: #ffaa00;">
-                <div class="logo-wrapper"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/></svg></div>
-                <div class="attr-title">Lithosphere</div>
-                <div class="attr-desc">Dynamic shifting tectonic plates keeping the soil alive.</div>
-            </div>
-        </div>
-    </section>
-
-</body>
-</html>
+        /* --- Responsive Structural Plan --- */
+        @media (max-width: 950px) {
+            body { overflow-y: auto; }
+            .workspace { flex-direction: column; height: auto; }
+            .simulator-pane { height: 500px; }
+            .solar-viewbox { transform:
