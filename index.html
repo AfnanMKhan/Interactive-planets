@@ -3,254 +3,116 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SpaceEdu Portal - Interactive Simulation</title>
+    <title>SpaceEdu Portal</title>
     <style>
-        /* --- Reset & Deep Space Base --- */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Roboto, sans-serif;
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #070b12; color: #ffffff; min-height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        header { padding: 20px 40px; background: #0c111c; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { color: #38bdf8; letter-spacing: 2px; font-size: 1.6rem; text-transform: uppercase; }
+        header p { color: #64748b; font-size: 0.85rem; }
+        
+        .workspace { display: flex; flex: 1; height: calc(100vh - 77px); }
+        
+        /* Left Space Simulator Field */
+        .simulator-pane { flex: 1.2; display: flex; justify-content: center; align-items: center; background: #020617; position: relative; }
+        .solar-viewbox { width: 500px; height: 500px; position: relative; display: flex; justify-content: center; align-items: center; }
+        
+        .sun { position: absolute; width: 65px; height: 65px; background: radial-gradient(circle, #fffde0 0%, #f59e0b 60%, #b45309 100%); border-radius: 50%; cursor: pointer; box-shadow: 0 0 30px #f59e0b; z-index: 10; }
+        
+        /* Orbit Lines */
+        .orbit { position: absolute; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 50%; display: flex; justify-content: center; align-items: center; pointer-events: none; }
+        .orbit-mercury { width: 120px; height: 120px; }
+        .orbit-venus   { width: 180px; height: 180px; }
+        .orbit-earth   { width: 250px; height: 250px; }
+        .orbit-mars    { width: 320px; height: 320px; }
+        .orbit-jupiter { width: 410px; height: 410px; }
+
+        .planet-wrapper { position: absolute; pointer-events: auto; cursor: pointer; z-index: 15; padding: 10px; }
+        .orbit-mercury .planet-wrapper { top: 5%; left: 20%; }
+        .orbit-venus .planet-wrapper   { top: 10%; right: 20%; }
+        .orbit-earth .planet-wrapper   { bottom: 15%; left: 15%; }
+        .orbit-mars .planet-wrapper    { bottom: 8%; right: 22%; }
+        .orbit-jupiter .planet-wrapper { top: 44%; left: -5%; }
+
+        .planet { width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffffff 0%, var(--glow) 60%, #000000 100%); box-shadow: 0 0 15px var(--glow); transition: transform 0.2s; }
+        .planet-wrapper:hover .planet { transform: scale(1.4); box-shadow: 0 0 25px var(--glow); }
+        
+        /* Right Educational Terminal Panel */
+        .education-pane { flex: 0.8; background: #0b0f19; padding: 40px; border-left: 1px solid #1e293b; display: flex; flex-direction: column; }
+        .placeholder { text-align: center; color: #475569; margin: auto 0; font-size: 1rem; line-height: 1.6; }
+        .edu-content { display: none; }
+        
+        .edu-name { font-size: 2.2rem; font-weight: 800; color: #fff; margin-bottom: 5px; }
+        .edu-type { font-size: 0.8rem; text-transform: uppercase; font-weight: 700; color: var(--theme-color); letter-spacing: 1px; margin-bottom: 20px; }
+        .edu-desc { color: #94a3b8; line-height: 1.6; font-size: 0.95rem; margin-bottom: 30px; }
+        
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .stat-card { background: #111827; padding: 15px; border-radius: 8px; border: 1px solid #1f2937; }
+        .stat-label { font-size: 0.75rem; color: #4b5563; text-transform: uppercase; margin-bottom: 4px; }
+        .stat-val { font-size: 1.1rem; font-weight: 700; color: #f3f4f6; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>SpaceEdu Portal</h1>
+        <p>Mission Status: Operational</p>
+    </header>
+
+    <main class="workspace">
+        <section class="simulator-pane">
+            <div class="solar-viewbox">
+                <div class="sun" onclick="loadData('sun')"></div>
+                
+                <div class="orbit orbit-mercury"><div class="planet-wrapper" onclick="loadData('mercury')"><div class="planet" style="--size: 16px; --glow: #94a3b8;"></div></div></div>
+                <div class="orbit orbit-venus"><div class="planet-wrapper" onclick="loadData('venus')"><div class="planet" style="--size: 22px; --glow: #fb923c;"></div></div></div>
+                <div class="orbit orbit-earth"><div class="planet-wrapper" onclick="loadData('earth')"><div class="planet" style="--size: 24px; --glow: #0ea5e9;"></div></div></div>
+                <div class="orbit orbit-mars"><div class="planet-wrapper" onclick="loadData('mars')"><div class="planet" style="--size: 18px; --glow: #ef4444;"></div></div></div>
+                <div class="orbit orbit-jupiter"><div class="planet-wrapper" onclick="loadData('jupiter')"><div class="planet" style="--size: 36px; --glow: #f6e05e;"></div></div></div>
+            </div>
+        </section>
+
+        <section class="education-pane" id="edu-pane">
+            <div class="placeholder" id="pane-placeholder">
+                <p>🛰️ SIMULATION CORE ONLINE</p>
+                <p style="font-size: 0.8rem; color: #334155; margin-top: 5px;">Select a planetary body on the cosmic map to stream data logs.</p>
+            </div>
+            
+            <div class="edu-content" id="pane-content">
+                <div class="edu-name" id="p-name">-</div>
+                <div class="edu-type" id="p-type">-</div>
+                <div class="edu-desc" id="p-desc">-</div>
+                <div class="stat-grid">
+                    <div class="stat-card"><div class="stat-label">Orbit Period</div><div class="stat-val" id="p-orbit">-</div></div>
+                    <div class="stat-card"><div class="stat-label">Core Temp</div><div class="stat-val" id="p-temp">-</div></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const database = {
+            sun: { name: "The Sun", type: "Yellow Dwarf Star", desc: "The heavy gravitational center anchor of our system. Powered by hydrogen-helium atomic fusion.", orbit: "Static Center", temp: "15,000,000 °C", color: "#f59e0b" },
+            mercury: { name: "Mercury", type: "Terrestrial Planet", desc: "The swiftest celestial sphere. Exposed to intense solar winds with zero shielding atmosphere.", orbit: "88 Days", temp: "167 °C", color: "#94a3b8" },
+            venus: { name: "Venus", type: "Terrestrial Planet", desc: "Earth's structural sibling world trapped entirely under a toxic runaway greenhouse effect.", orbit: "225 Days", temp: "464 °C", color: "#fb923c" },
+            earth: { name: "Earth", type: "Biosphere Life Harbor", desc: "Our home planet. Celebrated for rich liquid ocean crusts, nitrogen-oxygen blends, and diverse organic bio-networks.", orbit: "365 Days", temp: "15 °C", color: "#0ea5e9" },
+            mars: { name: "Mars", type: "Terrestrial Planet", desc: "The oxidized desert. Houses massive valleys and polar ice systems, currently targeted for human exploration vectors.", orbit: "687 Days", temp: "-62 °C", color: "#ef4444" },
+            jupiter: { name: "Jupiter", type: "Gas Giant", desc: "A colossal gas giant that shields the inner solar system from cosmic impacts. Home to centuries-old storms.", orbit: "12 Years", temp: "-108 °C", color: "#f6e05e" }
+        };
+
+        function loadData(key) {
+            document.getElementById('pane-placeholder').style.display = 'none';
+            document.getElementById('pane-content').style.display = 'block';
+            
+            document.getElementById('p-name').innerText = database[key].name;
+            document.getElementById('p-type').innerText = database[key].type;
+            document.getElementById('p-desc').innerText = database[key].desc;
+            document.getElementById('p-orbit').innerText = database[key].orbit;
+            document.getElementById('p-temp').innerText = database[key].temp;
+            
+            document.getElementById('edu-pane').style.setProperty('--theme-color', database[key].color);
         }
-
-        body {
-            background: radial-gradient(circle at center, #0c101b 0%, #020408 100%);
-            color: #ffffff;
-            min-height: 100vh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: url('https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?q=80&w=3000') repeat;
-            opacity: 0.12;
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        /* --- Header Top Banner --- */
-        header {
-            width: 100%;
-            padding: 20px 40px;
-            background: rgba(10, 16, 30, 0.4);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(10px);
-            z-index: 10;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        header h1 {
-            font-size: 1.6rem;
-            font-weight: 800;
-            letter-spacing: 3px;
-            background: linear-gradient(45deg, #4dabf7, #00f5d4);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            text-transform: uppercase;
-        }
-
-        header p {
-            color: #6b7c96;
-            font-size: 0.85rem;
-        }
-
-        /* --- DUAL PANE WORKSPACE --- */
-        .workspace {
-            display: flex;
-            flex: 1;
-            width: 100%;
-            height: calc(100vh - 77px);
-            z-index: 1;
-        }
-
-        /* LEFT PANE: The Orbital Simulator Field */
-        .simulator-pane {
-            flex: 1.2;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            padding: 20px;
-        }
-
-        /* RIGHT PANE: Educational Dynamic Terminal */
-        .education-pane {
-            flex: 0.8;
-            background: rgba(6, 10, 20, 0.75);
-            border-left: 1px solid rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(20px);
-            padding: 40px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 25px;
-            box-shadow: -10px 0 30px rgba(0,0,0,0.5);
-        }
-
-        /* --- SIMULATOR CANVAS OBJECTS --- */
-        .solar-viewbox {
-            width: 560px;
-            height: 560px;
-            position: relative;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .sun {
-            position: absolute;
-            width: 55px; height: 55px;
-            background: radial-gradient(circle, #fffde0 0%, #ffaa00 60%, #e65c00 100%);
-            border-radius: 50%;
-            box-shadow: 0 0 40px rgba(255, 170, 0, 0.6);
-            z-index: 5;
-            cursor: pointer;
-            transition: transform 0.3s ease;
-        }
-        .sun:hover { transform: scale(1.1); }
-
-        .orbit {
-            position: absolute;
-            border: 1px dashed rgba(255, 255, 255, 0.07);
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            pointer-events: none;
-            transition: all 0.3s ease;
-        }
-
-        .orbit-mercury { width: 100px; height: 100px; }
-        .orbit-venus   { width: 150px; height: 150px; }
-        .orbit-earth   { width: 210px; height: 210px; }
-        .orbit-mars    { width: 270px; height: 270px; }
-        .orbit-jupiter { width: 340px; height: 340px; }
-        .orbit-saturn  { width: 410px; height: 410px; }
-        .orbit-uranus  { width: 480px; height: 480px; }
-        .orbit-neptune { width: 550px; height: 550px; }
-
-        /* Highlight targeted systems active or hovered */
-        .orbit.active-orbit, .orbit:has(.planet-wrapper:hover) {
-            border-color: var(--active-glow, rgba(255, 255, 255, 0.3));
-            border-style: solid;
-            background: rgba(255, 255, 255, 0.01);
-        }
-
-        .planet-wrapper {
-            position: absolute;
-            pointer-events: auto;
-            cursor: pointer;
-            z-index: 6;
-        }
-
-        .orbit-mercury .planet-wrapper { top: 10%; left: 15%; }
-        .orbit-venus .planet-wrapper   { top: 12%; right: 18%; }
-        .orbit-earth .planet-wrapper   { bottom: 18%; left: 12%; }
-        .orbit-mars .planet-wrapper    { bottom: 10%; right: 20%; }
-        .orbit-jupiter .planet-wrapper { top: 45%; left: -3%; }
-        .orbit-saturn .planet-wrapper  { bottom: 40%; right: -3%; }
-        .orbit-uranus .planet-wrapper  { top: 5%; right: 35%; }
-        .orbit-neptune .planet-wrapper { bottom: 4%; left: 35%; }
-
-        .planet {
-            width: var(--size);
-            height: var(--size);
-            border-radius: 50%;
-            background-size: cover;
-            background-position: center;
-            box-shadow: inset -3px -3px 8px rgba(0,0,0,0.85), 0 0 15px var(--glow);
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        .planet-wrapper:hover .planet, .planet-wrapper.selected-planet .planet {
-            transform: scale(1.5);
-            box-shadow: inset -1px -1px 5px rgba(0,0,0,0.6), 0 0 25px var(--glow);
-        }
-
-        /* --- EDUCATION HUB CONTENT LAYOUT --- */
-        .edu-placeholder {
-            text-align: center;
-            color: #4a5768;
-            margin: auto 0;
-            font-size: 1.1rem;
-            letter-spacing: 1px;
-        }
-
-        .edu-content {
-            display: none; /* Injected dynamically by JS */
-            animation: fadeIn 0.4s ease forwards;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .edu-header-group {
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 15px;
-            margin-bottom: 20px;
-        }
-
-        .edu-name {
-            font-size: 2.2rem;
-            font-weight: 800;
-            letter-spacing: 1px;
-        }
-
-        .edu-type {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--theme-color);
-            margin-top: 4px;
-        }
-
-        .edu-description {
-            font-size: 0.95rem;
-            color: #b0b9c6;
-            line-height: 1.6;
-        }
-
-        /* Data Matrix Rows */
-        .edu-stats-box {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-top: 10px;
-        }
-
-        .data-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 12px;
-            padding: 15px;
-        }
-
-        .data-label {
-            font-size: 0.75rem;
-            color: #6b7c96;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 4px;
-        }
-
-        .data-value {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #ffffff;
-        }
-
-        /* --- Responsive Structural Plan --- */
-        @media (max-width: 950px) {
-            body { overflow-y: auto; }
-            .workspace { flex-direction: column; height: auto; }
-            .simulator-pane { height: 500px; }
-            .solar-viewbox { transform:
+    </script>
+</body>
+</html>
